@@ -140,9 +140,11 @@ export class MuapiClient {
                 if (!response.ok) {
                     const errText = await response.text();
                     console.warn(`[Muapi] Poll error (${response.status}):`, errText);
-                    // Continue polling on non-fatal errors
+                    // 5xx: transient — keep polling. 4xx: fatal — stop immediately.
                     if (response.status >= 500) continue;
-                    throw new Error(`Poll Failed: ${response.status} - ${errText.slice(0, 100)}`);
+                    const fatal = new Error(`Poll Failed: ${response.status} - ${errText.slice(0, 100)}`);
+                    fatal.fatal = true;
+                    throw fatal;
                 }
 
                 const data = await response.json();
@@ -155,11 +157,14 @@ export class MuapiClient {
                 }
 
                 if (status === 'failed' || status === 'error') {
-                    throw new Error(`Generation failed: ${data.error || 'Unknown error'}`);
+                    const fatal = new Error(`Generation failed: ${data.error || 'Unknown error'}`);
+                    fatal.fatal = true;
+                    throw fatal;
                 }
 
                 // Otherwise (processing, pending, etc.) keep polling
             } catch (error) {
+                if (error.fatal) throw error;          // 4xx / generation failure — do not retry
                 if (attempt === maxAttempts) throw error;
                 console.warn('[Muapi] Poll attempt failed, retrying...', error.message);
             }

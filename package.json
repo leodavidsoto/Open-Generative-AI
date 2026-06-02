@@ -12,6 +12,7 @@
   ],
   "scripts": {
     "dev": "next dev",
+    "dev:one-app": "node scripts/dev-one-app.js",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",

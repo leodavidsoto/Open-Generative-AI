@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
-import { ImageStudio, VideoStudio, ClippingStudio, VibeMotionStudio, LipSyncStudio, CinemaStudio, AudioStudio, MarketingStudio, WorkflowStudio, AgentStudio, AppsStudio, getUserBalance } from 'studio';
+import { ImageStudio, VideoStudio, ClippingStudio, VibeMotionStudio, LipSyncStudio, CinemaStudio, AudioStudio, MarketingStudio, WorkflowStudio, AgentStudio, AppsStudio, MicroDramaStudio, I2VStudio, getUserBalance } from 'studio';
 
 const DesignAgentStudio = dynamic(() => import('studio').then(mod => mod.DesignAgentStudio), {
   ssr: false,
@@ -21,18 +21,28 @@ const TABS = [
   { id: 'lipsync', label: 'Lip Sync' },
   { id: 'cinema',  label: 'Cinema Studio' },
   { id: 'marketing', label: 'Marketing Studio' },
+  { id: 'microdrama', label: 'MicroDrama Studio' },
+  { id: 'i2v', label: 'Reel Studio' },
   { id: 'workflows', label: 'Workflows' },
   { id: 'agents', label: 'Agents' },
   { id: 'design-agent', label: 'Design Agent' },
   { id: 'apps', label: 'Explore Apps' },
 ];
 
-const STORAGE_KEY = 'muapi_key';
+const STORAGE_KEY = 'fal_key';
+
+function normalizeFalKey(value) {
+  return (value || '')
+    .trim()
+    .replace(/^authorization:\s*/i, '')
+    .replace(/^key\s+/i, '')
+    .trim();
+}
 
 export default function StandaloneShell() {
   const params = useParams();
   const router = useRouter();
-  const slug = params?.slug || []; 
+  const slug = params?.slug || [];
   const idFromParams = params?.id;
   const tabFromParams = params?.tab;
 
@@ -61,14 +71,14 @@ export default function StandaloneShell() {
     if (firstSegment && TABS.find(t => t.id === firstSegment)) return firstSegment;
     return 'image';
   };
-  
-  const [apiKey, setApiKey] = useState(null);
-  const [activeTab, setActiveTab] = useState(getInitialTab());
 
+  const [hasMounted, setHasMounted] = useState(false);
+  const [apiKey, setApiKey] = useState(null);
+  const [anthropicKey, setAnthropicKey] = useState(null);
   const [balance, setBalance] = useState(null);
   const [showSettings, setShowSettings] = useState(false);
   const [isHeaderVisible, setIsHeaderVisible] = useState(true);
-  const [hasMounted, setHasMounted] = useState(false);
+  const [activeTab, setActiveTab] = useState(getInitialTab());
 
   // Drag and Drop State
   const [isDragging, setIsDragging] = useState(false);
@@ -102,7 +112,7 @@ export default function StandaloneShell() {
   useEffect(() => {
     const isEditingWorkflow = (activeTab === 'workflows' || !!idFromParams) && urlWorkflowId;
     const isDesignAgent = activeTab === 'design-agent';
-    
+
     if (isEditingWorkflow || isDesignAgent) {
       setIsHeaderVisible(false);
     } else {
@@ -114,7 +124,7 @@ export default function StandaloneShell() {
   useEffect(() => {
     const fromBuilder = sessionStorage.getItem("fromWorkflowBuilder");
     const fromDesignAgent = sessionStorage.getItem("fromDesignAgent");
-    
+
     if ((fromBuilder && activeTab !== 'workflows') || (fromDesignAgent && activeTab !== 'design-agent')) {
       sessionStorage.removeItem("fromWorkflowBuilder");
       sessionStorage.removeItem("fromDesignAgent");
@@ -133,27 +143,57 @@ export default function StandaloneShell() {
 
   useEffect(() => {
     setHasMounted(true);
-    const stored = localStorage.getItem(STORAGE_KEY);
+    const stored = normalizeFalKey(localStorage.getItem(STORAGE_KEY));
+    const storedAnthropic = localStorage.getItem('anthropic_key');
     if (stored) {
+      localStorage.setItem(STORAGE_KEY, stored);
       setApiKey(stored);
       fetchBalance(stored);
       // Sync cookie immediately on mount to establish identity for background requests
+      document.cookie = `fal_key=${stored}; path=/; max-age=31536000; SameSite=Lax`;
       document.cookie = `muapi_key=${stored}; path=/; max-age=31536000; SameSite=Lax`;
+    }
+    if (storedAnthropic) {
+      setAnthropicKey(storedAnthropic);
+      document.cookie = `anthropic_key=${storedAnthropic}; path=/; max-age=31536000; SameSite=Lax`;
     }
   }, [fetchBalance]);
 
-  const handleKeySave = useCallback((key) => {
-    localStorage.setItem(STORAGE_KEY, key);
-    setApiKey(key);
-    fetchBalance(key);
-    document.cookie = `muapi_key=${key}; path=/; max-age=31536000; SameSite=Lax`;
+  const handleKeySave = useCallback((keys) => {
+    // If ApiKeyModal returns an object
+    if (typeof keys === 'object' && keys !== null) {
+      const falKey = normalizeFalKey(keys.falKey);
+      localStorage.setItem(STORAGE_KEY, falKey);
+      setApiKey(falKey);
+      fetchBalance(falKey);
+      document.cookie = `fal_key=${falKey}; path=/; max-age=31536000; SameSite=Lax`;
+      document.cookie = `muapi_key=${falKey}; path=/; max-age=31536000; SameSite=Lax`;
+
+      if (keys.anthropicKey) {
+        localStorage.setItem('anthropic_key', keys.anthropicKey);
+        setAnthropicKey(keys.anthropicKey);
+        document.cookie = `anthropic_key=${keys.anthropicKey}; path=/; max-age=31536000; SameSite=Lax`;
+      }
+    } else {
+      // Fallback for string
+      const falKey = normalizeFalKey(keys);
+      localStorage.setItem(STORAGE_KEY, falKey);
+      setApiKey(falKey);
+      fetchBalance(falKey);
+      document.cookie = `fal_key=${falKey}; path=/; max-age=31536000; SameSite=Lax`;
+      document.cookie = `muapi_key=${falKey}; path=/; max-age=31536000; SameSite=Lax`;
+    }
   }, [fetchBalance]);
 
   const handleKeyChange = useCallback(() => {
     localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem('anthropic_key');
     setApiKey(null);
+    setAnthropicKey(null);
     setBalance(null);
+    document.cookie = "fal_key=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
     document.cookie = "muapi_key=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
+    document.cookie = "anthropic_key=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT";
   }, []);
 
   // Inject API key into all outgoing Axios requests (prop-based approach)
@@ -161,6 +201,8 @@ export default function StandaloneShell() {
   useEffect(() => {
     // Safety: Clear any global defaults that might have been set previously
     delete axios.defaults.headers.common['x-api-key'];
+    delete axios.defaults.headers.common['x-fal-key'];
+    delete axios.defaults.headers.common['x-anthropic-key'];
 
     if (!apiKey) return;
 
@@ -171,15 +213,19 @@ export default function StandaloneShell() {
 
       if (isRelative || isInternalProxy) {
         config.headers['x-api-key'] = apiKey;
+        config.headers['x-fal-key'] = apiKey;
+        if (anthropicKey) {
+          config.headers['x-anthropic-key'] = anthropicKey;
+        }
       }
-      
+
       return config;
     });
 
     return () => {
       axios.interceptors.request.eject(interceptorId);
     };
-  }, [apiKey]);
+  }, [apiKey, anthropicKey]);
 
   // Poll for balance every 30 seconds if key is present
   useEffect(() => {
@@ -231,12 +277,12 @@ export default function StandaloneShell() {
     </div>
   );
 
-  if (!apiKey) {
+  if (!apiKey && activeTab !== 'microdrama') {
     return <ApiKeyModal onSave={handleKeySave} />;
   }
 
   return (
-    <div 
+    <div
       className="h-screen bg-[#030303] flex flex-col overflow-hidden text-white relative"
       onDragOver={handleDragOver}
       onDragEnter={handleDragEnter}
@@ -277,7 +323,7 @@ export default function StandaloneShell() {
           <div className="flex-1 min-w-0 mx-4 sm:mx-6 relative overflow-hidden h-full flex items-center justify-start lg:justify-center">
             {/* Fade Left Overlay */}
             <div className="absolute left-0 top-0 bottom-0 w-8 bg-gradient-to-r from-[#030303] to-transparent pointer-events-none z-10 block lg:hidden" />
-            
+
             <nav className="flex items-center gap-4 overflow-x-auto scrollbar-none w-full lg:w-auto h-full px-4 lg:px-0">
               {TABS.map((tab) => (
                 <button
@@ -296,7 +342,7 @@ export default function StandaloneShell() {
                 </button>
               ))}
             </nav>
-            
+
             {/* Fade Right Overlay */}
             <div className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-[#030303] to-transparent pointer-events-none z-10 block lg:hidden" />
           </div>
@@ -337,6 +383,8 @@ export default function StandaloneShell() {
         {activeTab === 'cinema'  && <CinemaStudio  apiKey={apiKey} />}
         {activeTab === 'audio'   && <AudioStudio   apiKey={apiKey} droppedFiles={droppedFiles} onFilesHandled={handleFilesHandled} />}
         {activeTab === 'marketing' && <MarketingStudio apiKey={apiKey} droppedFiles={droppedFiles} onFilesHandled={handleFilesHandled} />}
+        {activeTab === 'microdrama' && <MicroDramaStudio apiKey={apiKey} anthropicKey={anthropicKey} useBackendKeys />}
+        {activeTab === 'i2v' && <I2VStudio apiKey={apiKey} anthropicKey={anthropicKey} />}
         {activeTab === 'workflows' && <WorkflowStudio apiKey={apiKey} isHeaderVisible={isHeaderVisible} onToggleHeader={setIsHeaderVisible} />}
         {activeTab === 'agents' && <AgentStudio apiKey={apiKey} isHeaderVisible={isHeaderVisible} onToggleHeader={setIsHeaderVisible} />}
         {activeTab === 'design-agent' && <DesignAgentStudio apiKey={apiKey} isHeaderVisible={isHeaderVisible} onToggleHeader={setIsHeaderVisible} />}
@@ -351,14 +399,22 @@ export default function StandaloneShell() {
             <p className="text-white/40 text-[13px] mb-8">
               Manage your AI studio preferences and authentication.
             </p>
-            
+
             <div className="space-y-4 mb-8">
               <div className="bg-white/5 border border-white/[0.03] rounded-md p-4">
                 <label className="block text-xs font-bold text-white/30 mb-2">
-                   Active API Key
+                   Active fal.ai API Key
                 </label>
                 <div className="text-[13px] font-mono text-white/80">
-                  {apiKey.slice(0, 8)}••••••••••••••••
+                  {apiKey ? `${apiKey.slice(0, 8)}••••••••••••••••` : 'Using backend .env'}
+                </div>
+              </div>
+              <div className="bg-white/5 border border-white/[0.03] rounded-md p-4">
+                <label className="block text-xs font-bold text-white/30 mb-2">
+                   Active Anthropic API Key
+                </label>
+                <div className="text-[13px] font-mono text-white/80">
+                  {anthropicKey ? `${anthropicKey.slice(0, 8)}••••••••••••••••` : apiKey ? 'Not set' : 'Using backend .env'}
                 </div>
               </div>
             </div>

@@ -31,7 +31,6 @@ export async function GET(request, { params }) {
     const headers = cleanHeaders(request);
 
     const apiKey = getApiKey(request);
-    console.log(`[proxy GET] ${targetUrl} | apiKey: ${apiKey ? apiKey.slice(0,8)+'...' : 'MISSING'}`);
     if (apiKey) headers.set('x-api-key', apiKey);
 
     try {
@@ -60,7 +59,6 @@ export async function POST(request, { params }) {
     const headers = cleanHeaders(request);
 
     const apiKey = getApiKey(request);
-    console.log(`[proxy POST] ${targetUrl} | apiKey: ${apiKey ? apiKey.slice(0,8)+'...' : 'MISSING'} | cookie: ${request.cookies.get('muapi_key')?.value?.slice(0,8) || 'NONE'} | header: ${request.headers.get('x-api-key')?.slice(0,8) || 'NONE'}`);
     if (apiKey) headers.set('x-api-key', apiKey);
 
     try {

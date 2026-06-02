@@ -1,0 +1,21 @@
+# Secrets
+**/.env
+.env
+server/.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Generated media (large, regenerable)
+server/outputs/
+
+# OS
+.DS_Store
+**/.DS_Store
+
+# Node
+node_modules/
+.next/

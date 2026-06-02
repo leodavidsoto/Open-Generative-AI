@@ -31,8 +31,21 @@ release/
 .next/
 out/
 
+# Python/runtime outputs
+__pycache__/
+*.py[cod]
+micro-drama-generator/server/outputs/
+micro-drama-generator/server/.env
+micro-drama-generator/server/.venv/
+micro-drama-generator/.git-nested-backup/
+
 # Misc
 *.pem
 .env
 .env.*
 !.env.example
+
+# Local secrets / scratch notes (NEVER commit — contains API keys)
+HIGGCLONEW.rtf
+*.rtf
+secrets*.txt

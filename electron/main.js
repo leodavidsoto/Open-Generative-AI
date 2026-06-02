@@ -45,7 +45,10 @@ function createWindow() {
     });
 
     mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-        shell.openExternal(url);
+        // Only hand real web links to the OS browser (block file:// and custom schemes)
+        if (/^https?:\/\//i.test(url)) {
+            shell.openExternal(url);
+        }
         return { action: 'deny' };
     });
 
