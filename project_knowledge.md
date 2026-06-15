@@ -92,6 +92,33 @@ Contains the `t2iModels` array.
 - **Hero Visibility:** The "Nano Banana Pro" hero text is completely hidden (`display: none`) when an image is shown to prevent bleed-through.
 - **API Key Logging:** Debug logs printing the API key were removed for security.
 
+## 6b. Reel / Micro-Drama Studio (Cinematic Story Engine)
+
+The **Reel Studio** (`src/components/ReelStudio.js`, nav page `reel`) turns a
+single logline into a full cinematic reel. It is built on a reusable engine
+(`src/lib/storyboard.js`) so any other studio in the suite that needs
+"cinematic creation" can share the same beat decomposition, visual-style
+language and prompt compiler.
+
+- **`storyboard.js` (the engine):**
+    - `STORY_TEMPLATES` — narrative arcs (micro-drama, three-act, product/ad,
+      mood piece, custom even-split). Each beat has a `directive` with a
+      `{premise}` token.
+    - `STYLE_PRESETS` — visual styles (cinematic, noir, cyberpunk, anime,
+      vintage, fantasy, documentary, dreamy) contributing descriptors + a
+      shared negative prompt.
+    - `buildStoryboard({premise, sceneCount, template, style, camera})` →
+      array of editable scene objects.
+    - `buildScenePrompt` / `buildClipPrompt` — compile render-ready image and
+      image-to-video prompts (layers `buildNanoBananaPrompt` camera package on
+      top when supplied).
+- **`ReelStudio.js` (the UI):** Setup view (premise + structure/style/aspect/
+  scene-count) → editable storyboard grid. Per scene: generate keyframe
+  (`muapi.generateImage`, `nano-banana-pro`) then animate it
+  (`muapi.generateI2V`, model-selectable). Batch "Generate Frames" / "Animate
+  All" run sequentially. A reel player overlay plays all clips back-to-back and
+  downloads them. Projects persist to `localStorage` key `reel_project`.
+
 ## 7. Future Roadmap (Potential)
 
 - **Video Generation:** Expand `models.js` and `ImageStudio.js` to support video models (already present in `schema_data` but not wired up).
