@@ -92,6 +92,55 @@ Contains the `t2iModels` array.
 - **Hero Visibility:** The "Nano Banana Pro" hero text is completely hidden (`display: none`) when an image is shown to prevent bleed-through.
 - **API Key Logging:** Debug logs printing the API key were removed for security.
 
+## 6b. Reel / Micro-Drama Studio (Cinematic Story Engine)
+
+The **Reel Studio** (`src/components/ReelStudio.js`, nav page `reel`) turns a
+single logline into a full cinematic reel. It is built on a reusable engine
+(`src/lib/storyboard.js`) so any other studio in the suite that needs
+"cinematic creation" can share the same beat decomposition, visual-style
+language and prompt compiler.
+
+- **`storyboard.js` (the engine):**
+    - `STORY_TEMPLATES` — narrative arcs (micro-drama, three-act, product/ad,
+      mood piece, custom even-split). Each beat has a `directive` with a
+      `{premise}` token.
+    - `STYLE_PRESETS` — visual styles (cinematic, noir, cyberpunk, anime,
+      vintage, fantasy, documentary, dreamy) contributing descriptors + a
+      shared negative prompt.
+    - `buildStoryboard({premise, sceneCount, template, style, camera})` →
+      array of editable scene objects.
+    - `buildScenePrompt` / `buildClipPrompt` — compile render-ready image and
+      image-to-video prompts (layers `buildNanoBananaPrompt` camera package on
+      top when supplied).
+- **`ReelStudio.js` (the UI):** Setup view (premise + structure/style/aspect/
+  scene-count) → editable storyboard grid. Per scene: generate keyframe
+  (`muapi.generateImage`, `nano-banana-pro`) then animate it
+  (`muapi.generateI2V`, model-selectable). Batch "Generate Frames" / "Animate
+  All" run sequentially. A reel player overlay plays all clips back-to-back and
+  downloads them. Projects persist to `localStorage` key `reel_project`.
+
+## 6c. Multi-Provider API Keys (Bring-Your-Own)
+
+The suite supports holding API keys for many generative providers in addition
+to the built-in Muapi engine.
+
+- **`src/lib/providers.js`** — `PROVIDERS` registry. Each entry declares `id`,
+  `name`, `storageKey` (localStorage), `category` (multi/video/image/audio),
+  `blurb`, `models`, `placeholder`, `keysUrl` and `keyHint`. Ships with Muapi
+  (the `builtIn` default, keeps its historical `muapi_key` storage key),
+  RunwayML, Luma AI, Wan (Alibaba), Kling, MiniMax, Pika, OpenAI, Google
+  (Veo/Imagen), Stability, Replicate and fal.ai. Add a provider by appending
+  one object here.
+- **`src/lib/credentials.js`** — the single accessor over localStorage:
+  `getKey` / `setKey` / `clearKey` / `hasKey` / `getConfiguredProviders` /
+  `maskKey`. Generation code should read provider secrets through this module.
+- **Settings → API Keys tab** (`SettingsModal.js`) renders one card per
+  provider with a masked input, show/hide toggle, per-provider save/clear,
+  a configured-status dot and a "Get key" link. Keys stay in the browser.
+
+Routing each provider's own SDK/endpoints for generation is the next step;
+the registry + accessor make wiring a new provider a localized change.
+
 ## 7. Future Roadmap (Potential)
 
 - **Video Generation:** Expand `models.js` and `ImageStudio.js` to support video models (already present in `schema_data` but not wired up).
