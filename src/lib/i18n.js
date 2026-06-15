@@ -51,12 +51,27 @@ const translations = {
 
         // Settings Modal
         'settings.title': 'Settings',
-        'settings.apiKey': 'API Key',
+        'settings.apiKey': 'API Keys',
         'settings.localModels': 'Local Models',
         'settings.muapiKeyLabel': 'Muapi API Key',
         'settings.keyPlaceholder': 'Enter your Muapi API key...',
         'settings.keyNote': 'Your API key is stored locally and never sent anywhere except api.muapi.ai.',
         'settings.invalidKey': 'Please enter a valid API key.',
+
+        // Provider API Keys
+        'providers.intro': 'Bring your own API keys. Muapi powers all built-in studios; add keys for other providers to use them as integrations land.',
+        'providers.default': 'Default',
+        'providers.getKey': 'Get key',
+        'providers.show': 'Show',
+        'providers.hide': 'Hide',
+        'providers.saved': 'Saved ✓',
+        'providers.cleared': 'Cleared',
+        'providers.done': 'Done',
+        'providers.note': 'Keys are stored only in this browser (localStorage) and are sent solely to their own provider.',
+        'provider.catMulti': 'Image + Video',
+        'provider.catVideo': 'Video',
+        'provider.catImage': 'Image',
+        'provider.catAudio': 'Audio',
 
         // Auth Modal
         'auth.title': 'Muapi API Key Required',
@@ -281,6 +296,21 @@ const translations = {
         'settings.keyPlaceholder': '输入您的 Muapi API 密钥...',
         'settings.keyNote': '您的 API 密钥仅存储在本地，除 api.muapi.ai 外不会发送到任何地方。',
         'settings.invalidKey': '请输入有效的 API 密钥。',
+
+        // Provider API Keys
+        'providers.intro': '使用您自己的 API 密钥。Muapi 驱动所有内置工作室；添加其他提供商的密钥即可在集成上线后使用它们。',
+        'providers.default': '默认',
+        'providers.getKey': '获取密钥',
+        'providers.show': '显示',
+        'providers.hide': '隐藏',
+        'providers.saved': '已保存 ✓',
+        'providers.cleared': '已清除',
+        'providers.done': '完成',
+        'providers.note': '密钥仅存储在此浏览器（localStorage）中，并且只会发送给对应的提供商。',
+        'provider.catMulti': '图像 + 视频',
+        'provider.catVideo': '视频',
+        'provider.catImage': '图像',
+        'provider.catAudio': '音频',
 
         // Auth Modal
         'auth.title': '需要 Muapi API 密钥',

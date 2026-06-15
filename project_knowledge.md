@@ -119,6 +119,28 @@ language and prompt compiler.
   All" run sequentially. A reel player overlay plays all clips back-to-back and
   downloads them. Projects persist to `localStorage` key `reel_project`.
 
+## 6c. Multi-Provider API Keys (Bring-Your-Own)
+
+The suite supports holding API keys for many generative providers in addition
+to the built-in Muapi engine.
+
+- **`src/lib/providers.js`** — `PROVIDERS` registry. Each entry declares `id`,
+  `name`, `storageKey` (localStorage), `category` (multi/video/image/audio),
+  `blurb`, `models`, `placeholder`, `keysUrl` and `keyHint`. Ships with Muapi
+  (the `builtIn` default, keeps its historical `muapi_key` storage key),
+  RunwayML, Luma AI, Wan (Alibaba), Kling, MiniMax, Pika, OpenAI, Google
+  (Veo/Imagen), Stability, Replicate and fal.ai. Add a provider by appending
+  one object here.
+- **`src/lib/credentials.js`** — the single accessor over localStorage:
+  `getKey` / `setKey` / `clearKey` / `hasKey` / `getConfiguredProviders` /
+  `maskKey`. Generation code should read provider secrets through this module.
+- **Settings → API Keys tab** (`SettingsModal.js`) renders one card per
+  provider with a masked input, show/hide toggle, per-provider save/clear,
+  a configured-status dot and a "Get key" link. Keys stay in the browser.
+
+Routing each provider's own SDK/endpoints for generation is the next step;
+the registry + accessor make wiring a new provider a localized change.
+
 ## 7. Future Roadmap (Potential)
 
 - **Video Generation:** Expand `models.js` and `ImageStudio.js` to support video models (already present in `schema_data` but not wired up).
